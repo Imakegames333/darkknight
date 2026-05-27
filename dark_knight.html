@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dark Knight: City Shadows</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#000;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:'Segoe UI',sans-serif;overflow:hidden;}
+#gc{position:relative;width:960px;height:600px;}
+canvas{display:block;}
+#ui{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;}
+#hud{position:absolute;top:12px;left:12px;color:#fff;}
+#healthBar{width:180px;height:10px;background:rgba(0,0,0,0.5);border:1px solid #444;border-radius:5px;overflow:hidden;margin-top:4px;}
+#hf{height:100%;width:100%;background:linear-gradient(90deg,#ff4444,#ff8844);border-radius:5px;transition:width 0.3s;}
+#xbw{width:180px;height:6px;background:rgba(0,0,0,0.5);border:1px solid #333;border-radius:3px;overflow:hidden;margin-top:3px;}
+#xf{height:100%;width:0%;background:linear-gradient(90deg,#4488ff,#88ccff);border-radius:3px;transition:width 0.4s;}
+#xl{font-size:10px;color:#6699cc;margin-top:1px;}
+#xd{font-size:11px;color:#88aaff;margin-top:1px;}
+#cd{position:absolute;top:12px;right:12px;text-align:right;color:#f0c040;text-shadow:0 0 10px #f0a000;}
+#cc{font-size:36px;font-weight:900;letter-spacing:2px;}
+#cl{font-size:11px;color:#aaa;}
+#ca{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(200,0,0,0.85);color:#fff;padding:14px 28px;border-radius:8px;border:2px solid #ff4444;font-size:18px;font-weight:bold;text-align:center;display:none;pointer-events:none;}
+#ctrl{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:10px;font-size:10px;color:rgba(255,255,255,0.4);white-space:nowrap;}
+.ck{background:rgba(255,255,255,0.1);padding:2px 6px;border-radius:3px;border:1px solid rgba(255,255,255,0.2);}
+#mb{position:absolute;top:12px;left:50%;transform:translateX(-50%);}
+.mt{background:rgba(0,0,0,0.6);border:1px solid rgba(255,200,0,0.3);color:#f0c040;font-size:11px;padding:3px 10px;border-radius:10px;}
+/* TITLE */
+#ts{position:absolute;top:0;left:0;width:100%;height:100%;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:20;cursor:pointer;}
+#ts h1{font-size:58px;font-weight:900;letter-spacing:6px;color:#f0c040;text-shadow:0 0 40px #f0a000,0 0 80px rgba(200,120,0,0.3);margin-bottom:8px;}
+#ts h2{font-size:18px;letter-spacing:8px;color:#888;margin-bottom:48px;}
+#ts p{color:#f0c040;font-size:14px;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+/* DEATH */
+#ds{position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:15;}
+#ds.show{display:flex;animation:fid 0.8s forwards;}
+@keyframes fid{to{background:rgba(0,0,0,0.9);}}
+#ds h2{font-size:56px;font-weight:900;color:#cc0000;letter-spacing:4px;text-shadow:0 0 30px #ff0000;margin-bottom:6px;}
+#ds .sub{color:#888;font-size:14px;letter-spacing:3px;margin-bottom:28px;}
+#ds .xe{color:#88aaff;font-size:22px;font-weight:bold;margin-bottom:6px;}
+#ds .xt{color:#aaa;font-size:14px;margin-bottom:28px;}
+.db{background:rgba(240,192,64,0.1);border:1px solid #f0c040;color:#f0c040;padding:12px 32px;font-size:14px;letter-spacing:2px;cursor:pointer;border-radius:4px;margin:6px;pointer-events:all;transition:background 0.2s;}
+.db:hover{background:rgba(240,192,64,0.25);}
+.db.bl{border-color:#88aaff;color:#88aaff;background:rgba(100,150,255,0.08);}
+.db.bl:hover{background:rgba(100,150,255,0.2);}
+/* STORE */
+#so{position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.95);display:none;z-index:18;flex-direction:column;pointer-events:all;}
+#so.open{display:flex;}
+#sh{display:flex;align-items:center;justify-content:space-between;padding:14px 22px 8px;border-bottom:1px solid rgba(240,192,64,0.2);flex-shrink:0;}
+#sh h2{color:#f0c040;font-size:20px;letter-spacing:4px;font-weight:900;}
+#sxb{background:rgba(100,150,255,0.12);border:1px solid rgba(100,150,255,0.3);color:#88aaff;font-size:12px;padding:4px 12px;border-radius:20px;}
+#sc{color:#888;font-size:12px;cursor:pointer;padding:5px 12px;border:1px solid #333;border-radius:4px;transition:all 0.2s;letter-spacing:1px;}
+#sc:hover{color:#fff;border-color:#666;}
+#sg{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;padding:10px 18px 14px;overflow-y:auto;flex:1;}
+.scard{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px 5px 7px;text-align:center;cursor:pointer;transition:all 0.18s;position:relative;}
+.scard:hover{border-color:rgba(240,192,64,0.45);background:rgba(240,192,64,0.05);transform:translateY(-1px);}
+.scard.owned{border-color:rgba(100,200,100,0.3);}
+.scard.equipped{border-color:#f0c040;background:rgba(240,192,64,0.09);box-shadow:0 0 12px rgba(240,192,64,0.14);}
+.scard.ca{opacity:0.5;cursor:default;}
+.sc2{width:56px;height:80px;display:block;margin:0 auto 5px;border-radius:3px;}
+.sn{font-size:8.5px;color:#ccc;font-weight:600;line-height:1.3;min-height:22px;}
+.sy{font-size:7.5px;color:#555;margin-top:1px;}
+.sp{font-size:9.5px;margin-top:3px;font-weight:bold;}
+.sp.fr{color:#66cc66;}.sp.co{color:#88aaff;}.sp.lk{color:#555;}
+.sbg{position:absolute;top:3px;right:3px;font-size:7.5px;padding:2px 4px;border-radius:3px;font-weight:bold;}
+.bon{background:rgba(240,192,64,0.25);color:#f0c040;}
+.bow{background:rgba(100,200,100,0.15);color:#66cc66;}
+.blk{background:rgba(80,80,80,0.2);color:#555;}
+#st2{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(240,192,64,0.15);border:1px solid #f0c040;color:#f0c040;padding:7px 20px;border-radius:20px;font-size:12px;display:none;pointer-events:none;}
+</style>
+</head>
+<body>
+<div id="gc">
+  <canvas id="gameCanvas" width="960" height="600"></canvas>
+  <div id="ui">
+    <div id="hud">
+      <div style="font-size:11px;color:#aaa;letter-spacing:2px;">DARK KNIGHT</div>
+      <div id="healthBar"><div id="hf"></div></div>
+      <div id="xbw"><div id="xf"></div></div>
+      <div id="xl">LVL <span id="lvn">1</span> &mdash; <span id="xpn">0</span> XP</div>
+      <div id="xd">Bank: <span id="txn">0</span> XP</div>
+    </div>
+    <div id="cd"><div id="cc"></div><div id="cl"></div></div>
+    <div id="mb"><span class="mt" id="mt">PATROL</span></div>
+    <div id="ca"></div>
+    <div id="ctrl">
+      <span><span class="ck">A/D</span> Move</span>
+      <span><span class="ck">W/Space</span> Jump</span>
+      <span><span class="ck">G</span> Grapple</span>
+      <span><span class="ck">Hold Space</span> Glide</span>
+      <span><span class="ck">F</span> Punch</span>
+      <span><span class="ck">B</span> Batarang</span>
+      <span><span class="ck">Tab</span> Bat-Store</span>
+    </div>
+  </div>
+  <!-- STORE -->
+  <div id="so">
+    <div id="sh">
+      <h2>&#x2B21; BAT-STORE</h2>
+      <div id="sxb">&#128179; <span id="sxv">0</span> XP available</div>
+      <div id="sc" onclick="closeStore()">&#x2715; CLOSE [Tab]</div>
+    </div>
+    <div id="sg"></div>
+    <div id="st2"></div>
+  </div>
+  <!-- DEATH -->
+  <div id="ds">
+    <h2>YOU DIED</h2>
+    <div class="sub">GOTHAM STILL NEEDS YOU</div>
+    <div class="xe">+<span id="dxe">0</span> XP earned this run</div>
+    <div class="xt">Total XP banked: <span id="dxt">0</span></div>
+    <div style="display:flex;gap:10px;pointer-events:all;">
+      <button class="db" onclick="respawn()">&#x21A9; RESPAWN</button>
+      <button class="db bl" onclick="openStoreFromDeath()">&#x2B21; BAT-STORE</button>
+    </div>
+  </div>
+  <!-- TITLE -->
+  <div id="ts" onclick="startGame()">
+    <h1>&#x2B21; DARK KNIGHT</h1>
+    <h2>CITY SHADOWS</h2>
+    <p>CLICK TO BEGIN</p>
+  </div>
+</div>
+<script>
+const canvas=document.getElementById('gameCanvas');
+const ctx=canvas.getContext('2d');
+const W=960,H=600,WORLD_W=3840;
+let camera={x:0,y:0};
+
+// INPUT
+const keys={},justPressed={};
+document.addEventListener('keydown',e=>{
+  if(!keys[e.code])justPressed[e.code]=true;
+  keys[e.code]=true;
+  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();
+});
+document.addEventListener('keyup',e=>{keys[e.code]=false;});
+
+// ── SUITS (50 total) ─────────────────────────────────────────────────────────
+const SUITS=[
+  // ── ORIGINAL 20 ──
+  {id:'classic89',   name:"Burton '89",         year:'Batman (1989)',          cost:0,    owned:true,
+   body:'#111122',cape:'#0a0a18',cowl:'#111122',symbol:'#aaaacc',eyes:'#dddde8',earH:24,sym:'classic',glove:'#1a1a2e'},
+  {id:'animated',    name:'Animated Series',     year:'BTAS (1992)',            cost:200,
+   body:'#1a1a60',cape:'#00003a',cowl:'#1a1a60',symbol:'#f0c040',eyes:'#ffffcc',earH:20,sym:'animated',glove:'#1a1a60'},
+  {id:'batman66',    name:"Batman '66",           year:'TV Series (1966)',       cost:150,
+   body:'#2244cc',cape:'#1133bb',cowl:'#2244cc',symbol:'#f0c040',eyes:'#fff',earH:16,sym:'66',glove:'#aabbff',exposed:true},
+  {id:'sonar',       name:'Sonar Suit',           year:'Batman Forever (1995)', cost:350,
+   body:'#1a1a3a',cape:'#0d0d25',cowl:'#1a1a3a',symbol:'#c0c0d0',eyes:'#88ccff',earH:26,sym:'forever',glove:'#2a2a4a',metallic:true},
+  {id:'returns',     name:'Returns Suit',         year:'Batman Returns (1992)', cost:180,
+   body:'#0a0a10',cape:'#060608',cowl:'#0a0a10',symbol:'#ccccdd',eyes:'#ddd',earH:30,sym:'classic',glove:'#0d0d15'},
+  {id:'knightfall',  name:'Knightfall Suit',      year:'Comics (1993)',          cost:300,
+   body:'#1a1a1a',cape:'#111',cowl:'#1a1a1a',symbol:'#f0c040',eyes:'#f0c040',earH:22,sym:'classic',glove:'#1a1a1a'},
+  {id:'nolan',       name:'TDK Nolan Suit',       year:'The Dark Knight (2008)',cost:280,
+   body:'#1c1c24',cape:'#0e0e14',cowl:'#1c1c24',symbol:'#888898',eyes:'#ccccdd',earH:20,sym:'nolan',glove:'#202028',metallic:true},
+  {id:'beyond',      name:'Batman Beyond',        year:'Batman Beyond (1999)',   cost:450,
+   body:'#cc0000',cape:'#880000',cowl:'#cc0000',symbol:'#000',eyes:'#ff4444',earH:32,sym:'beyond',glove:'#aa0000'},
+  {id:'arkham',      name:'Arkham Knight Suit',   year:'Arkham Knight (2015)',  cost:500,
+   body:'#0d0d18',cape:'#080810',cowl:'#0d0d18',symbol:'#fff',eyes:'#fff',earH:28,sym:'arkham',glove:'#111120',metallic:true},
+  {id:'neon',        name:'Neon Electro Suit',    year:'Fan Design (2000s)',     cost:420,
+   body:'#050518',cape:'#030312',cowl:'#050518',symbol:'#00ffcc',eyes:'#00ffcc',earH:22,sym:'neon',glove:'#050518',glow:'#00ffcc'},
+  {id:'injustice',   name:'Injustice Armor',      year:'Injustice (2013)',       cost:600,
+   body:'#1a1a2e',cape:'#0a0a1c',cowl:'#1a1a2e',symbol:'#4488ff',eyes:'#4488ff',earH:26,sym:'injustice',glove:'#222238',metallic:true,glow:'#4488ff'},
+  {id:'redson',      name:'Red Son Suit',         year:'Elseworlds (2003)',      cost:380,
+   body:'#880000',cape:'#550000',cowl:'#880000',symbol:'#ff4444',eyes:'#ff8888',earH:24,sym:'classic',glove:'#660000'},
+  {id:'steel',       name:'Steel Suit',           year:'Armored Batman (2010)', cost:550,
+   body:'#445566',cape:'#334455',cowl:'#445566',symbol:'#88aacc',eyes:'#aaccee',earH:22,sym:'nolan',glove:'#556677',metallic:true},
+  {id:'zebra',       name:'Zebra Batman',         year:'Comics (1960)',          cost:120,
+   body:'#eeeeee',cape:'#111',cowl:'#eeeeee',symbol:'#111',eyes:'#333',earH:16,sym:'zebra',glove:'#eeeeee',stripes:true},
+  {id:'rainbow',     name:'Rainbow Suit',         year:'Comics (1957)',          cost:80,
+   body:'#cc44cc',cape:'#aa22aa',cowl:'#3399cc',symbol:'#f0c040',eyes:'#fff',earH:16,sym:'66',glove:'#44cc44'},
+  {id:'flashpoint',  name:'Flashpoint Suit',      year:'Flashpoint (2011)',      cost:420,
+   body:'#7B3810',cape:'#4C2008',cowl:'#7B3810',symbol:'#f0c040',eyes:'#ffee88',earH:20,sym:'flashpoint',glove:'#6B3010'},
+  {id:'detective',   name:'Golden Age Suit',      year:'Detective Comics (1939)',cost:80,
+   body:'#445577',cape:'#663300',cowl:'#445577',symbol:'#f0c040',eyes:'#ffeeaa',earH:28,sym:'classic',glove:'#556688'},
+  {id:'jla',         name:'JLA Animated',         year:'Justice League (2001)', cost:250,
+   body:'#1a1a55',cape:'#0d0d33',cowl:'#1a1a55',symbol:'#f0c040',eyes:'#ffffaa',earH:18,sym:'animated',glove:'#22226a'},
+  {id:'lantern',     name:'White Lantern Suit',   year:'Blackest Night (2010)', cost:500,
+   body:'#eeeeff',cape:'#ccccee',cowl:'#eeeeff',symbol:'#fff',eyes:'#fff',earH:22,sym:'lantern',glove:'#ddddef',glow:'#ffffff'},
+  {id:'godfall',     name:'Godfall Batman',       year:'Godfall (2020)',         cost:700,
+   body:'#cc8800',cape:'#886600',cowl:'#cc8800',symbol:'#fff',eyes:'#fff',earH:24,sym:'godfall',glove:'#aa7000',metallic:true,glow:'#ffcc44'},
+
+  // ── 30 NEW SUITS ──
+  {id:'brucewayne',  name:'Bat-Armor MK II',      year:'Hush (2003)',            cost:320,
+   body:'#222233',cape:'#111122',cowl:'#222233',symbol:'#ccccee',eyes:'#ccddff',earH:22,sym:'classic',glove:'#2a2a3a',metallic:true},
+  {id:'newyork',     name:'New 52 Suit',           year:'New 52 (2011)',          cost:260,
+   body:'#0a1228',cape:'#060c1a',cowl:'#0a1228',symbol:'#e8e8f0',eyes:'#e8e8f0',earH:24,sym:'nolan',glove:'#0d1530',metallic:true},
+  {id:'rebirth',     name:'Rebirth Suit',          year:'DC Rebirth (2016)',      cost:290,
+   body:'#141428',cape:'#0a0a1c',cowl:'#141428',symbol:'#f5d060',eyes:'#f5d060',earH:20,sym:'animated',glove:'#1a1a30'},
+  {id:'endgame',     name:'Hellbat Armor',         year:'Batman Endgame (2015)', cost:800,
+   body:'#050510',cape:'#030308',cowl:'#050510',symbol:'#ff2200',eyes:'#ff2200',earH:36,sym:'beyond',glove:'#080810',metallic:true,glow:'#ff2200'},
+  {id:'cowled',      name:'Cowled Crusader',       year:'Silver Age (1950s)',     cost:90,
+   body:'#334488',cape:'#223377',cowl:'#334488',symbol:'#f0c040',eyes:'#fff',earH:14,sym:'66',glove:'#aabbdd'},
+  {id:'vampire',     name:'Vampire Batman',        year:'Red Rain (1991)',        cost:340,
+   body:'#1a0010',cape:'#0d0008',cowl:'#1a0010',symbol:'#cc0040',eyes:'#ff0040',earH:30,sym:'beyond',glove:'#150008',glow:'#cc0040'},
+  {id:'pirate',      name:'Pirate Batman',         year:'Elseworlds (1994)',      cost:110,
+   body:'#2a1500',cape:'#441800',cowl:'#2a1500',symbol:'#f0c040',eyes:'#ffcc88',earH:18,sym:'flashpoint',glove:'#331900'},
+  {id:'futureknight', name:'Future Knight',        year:'Batman Beyond 2.0',     cost:480,
+   body:'#0a0a20',cape:'#050510',cowl:'#0a0a20',symbol:'#00aaff',eyes:'#00aaff',earH:30,sym:'neon',glove:'#0a0a20',glow:'#00aaff'},
+  {id:'azrael',      name:'Azrael Bat-Suit',       year:'Knightquest (1993)',     cost:360,
+   body:'#880020',cape:'#550010',cowl:'#880020',symbol:'#ff8800',eyes:'#ff8800',earH:34,sym:'godfall',glove:'#660018',metallic:true,glow:'#ff6600'},
+  {id:'owlman',      name:'Owlman Suit',           year:'Crisis (2000s)',         cost:440,
+   body:'#1a1a10',cape:'#111108',cowl:'#1a1a10',symbol:'#dddd00',eyes:'#ffff00',earH:28,sym:'zebra',glove:'#1a1a10',glow:'#dddd00'},
+  {id:'dkr',         name:'Dark Knight Returns',   year:'DKR (1986)',             cost:220,
+   body:'#1e1e1e',cape:'#0f0f0f',cowl:'#1e1e1e',symbol:'#f0c040',eyes:'#ffff88',earH:18,sym:'classic',glove:'#222222'},
+  {id:'shadow',      name:'Shadow Suit',           year:'The Shadow Crusade',    cost:330,
+   body:'#080808',cape:'#040404',cowl:'#080808',symbol:'#440044',eyes:'#660066',earH:26,sym:'classic',glove:'#080808',glow:'#440044'},
+  {id:'arctic',      name:'Arctic Bat-Suit',       year:'Batman and Robin (1997)',cost:170,
+   body:'#aaccee',cape:'#7799bb',cowl:'#aaccee',symbol:'#fff',eyes:'#fff',earH:20,sym:'66',glove:'#bbddff',metallic:true},
+  {id:'earthone',    name:'Earth One Suit',        year:'Earth One (2012)',       cost:270,
+   body:'#2a2030',cape:'#1a1020',cowl:'#2a2030',symbol:'#ccaaee',eyes:'#ddbbff',earH:22,sym:'nolan',glove:'#2a2030'},
+  {id:'apocalypse',  name:'Apoc. Suit',            year:'Superman/Batman (2010)',cost:390,
+   body:'#1a0808',cape:'#100505',cowl:'#1a0808',symbol:'#ff4400',eyes:'#ff6600',earH:26,sym:'godfall',glove:'#150606',metallic:true,glow:'#ff4400'},
+  {id:'dickgrayson', name:'Dick Grayson Bat',      year:'Battle for the Cowl',   cost:240,
+   body:'#111130',cape:'#0a0a20',cowl:'#111130',symbol:'#ffffff',eyes:'#ffffff',earH:18,sym:'animated',glove:'#151535'},
+  {id:'thomaswayne', name:'Flashpoint Bruce',      year:'Flashpoint (2011)',      cost:400,
+   body:'#1a0a0a',cape:'#100505',cowl:'#1a0a0a',symbol:'#cc0000',eyes:'#ff4444',earH:20,sym:'classic',glove:'#150808'},
+  {id:'damian',      name:'Damian Wayne Bat',      year:'Son of Batman (2013)',  cost:310,
+   body:'#0a2010',cape:'#061408',cowl:'#0a2010',symbol:'#44ff44',eyes:'#44ff44',earH:22,sym:'animated',glove:'#0a1a0a',glow:'#44ff44'},
+  {id:'outsider',    name:'The Outsider Suit',     year:'Outsiders (2003)',       cost:200,
+   body:'#2a1a00',cape:'#1a1000',cowl:'#2a1a00',symbol:'#ffaa00',eyes:'#ffcc44',earH:20,sym:'classic',glove:'#221500'},
+  {id:'multiverse',  name:'Multiverse Bat',        year:'Dark Nights Metal (2017)',cost:650,
+   body:'#0d0d0d',cape:'#050505',cowl:'#0d0d0d',symbol:'#ff8800',eyes:'#ffaa00',earH:28,sym:'godfall',glove:'#0d0d0d',metallic:true,glow:'#ff8800'},
+  {id:'cassandra',   name:'Orphan Bat-Suit',       year:'Batgirl (2000)',         cost:230,
+   body:'#050505',cape:'#000',cowl:'#050505',symbol:'#eeeeee',eyes:'#eeeeee',earH:16,sym:'nolan',glove:'#050505'},
+  {id:'batman3d',    name:'Batman 3-D Suit',       year:'Comics (1990)',          cost:130,
+   body:'#2255aa',cape:'#113388',cowl:'#2255aa',symbol:'#ff3300',eyes:'#fff',earH:18,sym:'66',glove:'#2255aa',exposed:true},
+  {id:'spacesuit',   name:'Space Bat-Suit',        year:'Legends of Batman',     cost:350,
+   body:'#ccddee',cape:'#aabbcc',cowl:'#ccddee',symbol:'#1144aa',eyes:'#aaddff',earH:20,sym:'forever',glove:'#bbccdd',metallic:true},
+  {id:'talon',       name:'Talon Armor',           year:'Court of Owls (2012)',  cost:520,
+   body:'#eeeecc',cape:'#cccc99',cowl:'#eeeecc',symbol:'#333300',eyes:'#ffff00',earH:24,sym:'zebra',glove:'#ddddbb',metallic:true,glow:'#ffff00'},
+  {id:'batlite',     name:'Batman Lite',           year:'Elseworlds (1999)',      cost:160,
+   body:'#4466aa',cape:'#3355aa',cowl:'#4466aa',symbol:'#f0c040',eyes:'#fff',earH:16,sym:'66',glove:'#5577bb'},
+  {id:'murphyverse', name:'Batman Murphy',         year:'Batman (2018)',          cost:370,
+   body:'#111111',cape:'#080808',cowl:'#111111',symbol:'#888888',eyes:'#cccccc',earH:30,sym:'nolan',glove:'#111111',metallic:true},
+  {id:'batking',     name:'Bat-King Armor',        year:'Kingdom Come (1996)',   cost:580,
+   body:'#0a0a30',cape:'#050520',cowl:'#0a0a30',symbol:'#ccaa00',eyes:'#ccaa00',earH:32,sym:'godfall',glove:'#0a0a28',metallic:true,glow:'#ccaa00'},
+  {id:'darkestnight',name:'Darkest Night',         year:'2019 Fan Design',       cost:460,
+   body:'#000005',cape:'#000000',cowl:'#000005',symbol:'#0000ff',eyes:'#0000ff',earH:26,sym:'neon',glove:'#000005',glow:'#0000ff'},
+  {id:'batgod',      name:'Bat-God Suit',          year:'Endgame (2015)',         cost:750,
+   body:'#222200',cape:'#111100',cowl:'#222200',symbol:'#ffee00',eyes:'#ffee00',earH:28,sym:'godfall',glove:'#1a1a00',metallic:true,glow:'#ffee00'},
+  {id:'nosuit',      name:'Street Clothes',        year:'Begins Prototype',      cost:50,
+   body:'#333333',cape:'#222222',cowl:'#c8a060',symbol:'#333333',eyes:'#775533',earH:2,sym:'classic',glove:'#333333',exposed:true},
+];
+
+// SAVE/LOAD
+function loadSave(){
+  try{
+    const sv=JSON.parse(localStorage.getItem('dkcs2')||'{}');
+    totalXP=sv.xp||0;playerLevel=sv.lvl||1;equippedSuitId=sv.suit||'classic89';
+    (sv.owned||['classic89']).forEach(id=>{const s=SUITS.find(x=>x.id===id);if(s)s.owned=true;});
+  }catch(e){}
+}
+function saveSave(){
+  localStorage.setItem('dkcs2',JSON.stringify({xp:totalXP,lvl:playerLevel,suit:equippedSuitId,owned:SUITS.filter(s=>s.owned).map(s=>s.id)}));
+}
+
+let equippedSuitId='classic89',totalXP=0,runXP=0,playerLevel=1;
+const XP_PER_LEVEL=500;
+function getSuit(){return SUITS.find(s=>s.id===equippedSuitId)||SUITS[0];}
+
+function gainXP(amt){
+  runXP+=amt;totalXP+=amt;
+  const nl=Math.floor(totalXP/XP_PER_LEVEL)+1;
+  if(nl>playerLevel){playerLevel=nl;floatingTexts.push({x:player.x,y:player.y-80,text:'LEVEL UP!',color:'#4488ff',life:80});}
+  updateXPUI();saveSave();
+}
+function updateXPUI(){
+  const lxp=totalXP%XP_PER_LEVEL;
+  document.getElementById('xf').style.width=(lxp/XP_PER_LEVEL*100)+'%';
+  document.getElementById('lvn').textContent=playerLevel;
+  document.getElementById('xpn').textContent=lxp;
+  document.getElementById('txn').textContent=totalXP.toLocaleString();
+  document.getElementById('sxv').textContent=totalXP.toLocaleString();
+}
+
+// STORE
+let storeOpen=false,fromDeath=false;
+function openStore(){storeOpen=true;document.getElementById('so').classList.add('open');updateXPUI();renderStore();}
+function openStoreFromDeath(){fromDeath=true;openStore();}
+function closeStore(){storeOpen=false;document.getElementById('so').classList.remove('open');fromDeath=false;}
+function showToast(msg){
+  const t=document.getElementById('st2');t.textContent=msg;t.style.display='block';
+  clearTimeout(window._tto);window._tto=setTimeout(()=>t.style.display='none',2000);
+}
+function renderStore(){
+  const grid=document.getElementById('sg');grid.innerHTML='';
+  SUITS.forEach(suit=>{
+    const isOn=suit.id===equippedSuitId,canBuy=!suit.owned&&totalXP>=suit.cost,ca=!suit.owned&&totalXP<suit.cost;
+    const card=document.createElement('div');
+    card.className='scard'+(suit.owned?' owned':'')+(isOn?' equipped':'')+(ca?' ca':'');
+    const c=document.createElement('canvas');c.className='sc2';c.width=56;c.height=80;
+    drawSuitPreview(c.getContext('2d'),suit,56,80);card.appendChild(c);
+    const nm=document.createElement('div');nm.className='sn';nm.textContent=suit.name;card.appendChild(nm);
+    const yr=document.createElement('div');yr.className='sy';yr.textContent=suit.year;card.appendChild(yr);
+    const pr=document.createElement('div');
+    if(suit.owned){pr.className='sp fr';pr.textContent=isOn?'EQUIPPED':'EQUIP';}
+    else if(canBuy){pr.className='sp co';pr.textContent=suit.cost+' XP';}
+    else{pr.className='sp lk';pr.textContent=suit.cost+' XP';}
+    card.appendChild(pr);
+    const bg=document.createElement('span');
+    bg.className='sbg '+(isOn?'bon':suit.owned?'bow':'blk');
+    bg.textContent=isOn?'ON':suit.owned?'OK':'--';
+    card.appendChild(bg);
+    if(!ca)card.addEventListener('click',()=>suitAction(suit));
+    grid.appendChild(card);
+  });
+}
+function suitAction(suit){
+  if(suit.owned){equippedSuitId=suit.id;renderStore();showToast('Equipped: '+suit.name);return;}
+  if(totalXP>=suit.cost){totalXP-=suit.cost;suit.owned=true;equippedSuitId=suit.id;saveSave();updateXPUI();renderStore();showToast('Purchased: '+suit.name);}
+}
+
+// SUIT PREVIEW
+function drawSuitPreview(c2d,suit,pw,ph){
+  c2d.clearRect(0,0,pw,ph);
+  c2d.save();c2d.translate(pw/2,ph-6);c2d.scale(0.75,0.75);
+  _drawFig(c2d,suit,false,0,false,false,false,0);
+  c2d.restore();
+}
+
+// PARTICLES
+const particles=[];
+function spawnP(x,y,color,count,life){
+  count=count||6;life=life||30;
+  for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,spd=1+Math.random()*3;particles.push({x,y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd-1,life,maxLife:life,color,size:2+Math.random()*3});}
+}
+function updateParticles(){for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx;p.y+=p.vy;p.vy+=0.1;p.life--;if(p.life<=0)particles.splice(i,1);}}
+function drawParticles(){particles.forEach(p=>{ctx.globalAlpha=p.life/p.maxLife;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x-camera.x,p.y-camera.y,p.size,0,Math.PI*2);ctx.fill();});ctx.globalAlpha=1;}
+
+// BATARANGS
+const batarangs=[];
+function throwBatarang(x,y,dir){const s=getSuit();batarangs.push({x,y,vx:dir*12,vy:-2,rot:0,life:90,color:s.symbol||'#f0c040'});}
+function updateBatarangs(){
+  for(let i=batarangs.length-1;i>=0;i--){
+    const b=batarangs[i];b.x+=b.vx;b.y+=b.vy;b.vy+=0.15;b.rot+=0.3;b.life--;
+    let hit=false;
+    enemies.forEach(e=>{if(!e.dead&&Math.abs(e.x-b.x)<30&&Math.abs(e.y-b.y)<30){hitEnemy(e,20,b.vx>0?1:-1);hit=true;}});
+    if(hit||b.y>H+200||b.life<=0)batarangs.splice(i,1);
+  }
+}
+function drawBatarangs(){
+  batarangs.forEach(b=>{
+    const sx=b.x-camera.x,sy=b.y-camera.y;
+    ctx.save();ctx.translate(sx,sy);ctx.rotate(b.rot);
+    ctx.fillStyle=b.color;ctx.shadowColor=b.color;ctx.shadowBlur=8;
+    ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(0,-5);ctx.lineTo(10,0);ctx.lineTo(0,5);ctx.closePath();ctx.fill();
+    ctx.restore();
+  });
+  ctx.shadowBlur=0;
+}
+
+// ── GRAPPLE (smooth pull-to-point) ──────────────────────────────────────────
+let grapple=null;
+function fireGrapple(bx,by){
+  // find nearest grapple anchor above player
+  let best=null,bd=999;
+  buildings.forEach(bld=>{
+    const pts=[
+      {x:bld.x+10,       y:bld.y},
+      {x:bld.x+bld.w/2,  y:bld.y},
+      {x:bld.x+bld.w-10, y:bld.y},
+    ];
+    pts.forEach(pt=>{
+      if(pt.y<by-30){
+        const d=Math.hypot(pt.x-bx,pt.y-by);
+        if(d<380&&d<bd){bd=d;best=pt;}
+      }
+    });
+  });
+  if(!best)return;
+  // shoot phase: animate hook traveling toward anchor
+  grapple={
+    tx:best.x, ty:best.y,   // anchor target
+    px:bx,     py:by,       // hook tip position (animates during shoot)
+    phase:'shooting',
+    ox:bx,     oy:by,       // origin (player pos when fired)
+    dist:bd,
+    pullSpeed:18,            // px per frame toward anchor
+    pulling:false,           // true once attached and pulling player
+    landY:best.y,            // rooftop Y to snap player onto
+  };
+  spawnP(bx,by,'#88ccff',4,20);
+}
+
+function updateGrapple(){
+  if(!grapple)return;
+  const p=player;
+
+  if(grapple.phase==='shooting'){
+    // advance hook tip toward anchor
+    const dx=grapple.tx-grapple.px, dy=grapple.ty-grapple.py;
+    const d=Math.hypot(dx,dy);
+    if(d<grapple.pullSpeed){
+      // hook reached anchor - start pulling player
+      grapple.px=grapple.tx; grapple.py=grapple.ty;
+      grapple.phase='pulling';
+    } else {
+      grapple.px+=dx/d*grapple.pullSpeed;
+      grapple.py+=dy/d*grapple.pullSpeed;
+    }
+  }
+
+  if(grapple.phase==='pulling'){
+    // smoothly pull player toward anchor point
+    const dx=grapple.tx-p.x, dy=grapple.ty-p.y;
+    const d=Math.hypot(dx,dy);
+
+    if(d<20){
+      // arrived - snap to rooftop surface and land
+      p.x=grapple.tx;
+      p.y=grapple.landY;
+      p.vx=0; p.vy=0;
+      p.onGround=true;
+      p.gliding=false;
+      grapple=null;
+      spawnP(p.x,p.y,'#88ccff',5,18);
+      return;
+    }
+
+    // cancel conditions
+    if(keys['KeyS']||keys['ArrowDown']){grapple=null;return;}
+    // mid-air release with a launch boost
+    if(justPressed['Space']||justPressed['KeyW']){
+      p.vx=(dx/d)*8;
+      p.vy=-9;
+      grapple=null;
+      return;
+    }
+
+    // move player straight toward anchor, speed scales with distance
+    const speed=Math.min(14, 4+d*0.08);
+    p.x+=dx/d*speed;
+    p.y+=dy/d*speed;
+    p.vx=0; p.vy=0;
+    p.onGround=false;
+  }
+}
+
+// ── WORLD ────────────────────────────────────────────────────────────────────
+const buildings=[],platforms=[];
+const BCOLORS=['#1a1a2e','#16213e','#0f3460','#1b1b2f','#2c2c54','#1a1a3e'];
+const WCOLORS=['#fffbe6','#fff9c4','#fff3cd','#88ccff','rgba(255,255,200,0.4)'];
+function generateBuildings(){
+  let x=0;
+  while(x<WORLD_W){
+    const w=80+Math.floor(Math.random()*120),h=120+Math.floor(Math.random()*340);
+    const y=H-h-60; // rooftop Y = bld.y
+    const wins=[];
+    const cols=Math.floor((w-20)/22),rows=Math.floor((h-20)/28);
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)
+      wins.push({x:x+10+c*22,y:y+10+r*28,lit:Math.random()>0.35,color:WCOLORS[Math.floor(Math.random()*WCOLORS.length)]});
+    buildings.push({x,y,w,h,color:BCOLORS[Math.floor(Math.random()*BCOLORS.length)],accent:Math.random()>0.5?'#f0c040':'#88ccff',windows:wins});
+    // fire escape platforms on sides
+    if(Math.random()>0.4){
+      const lv=1+Math.floor(Math.random()*3);
+      for(let i=0;i<lv;i++){
+        const py=y+h*(0.2+0.25*i),pw=40+Math.random()*60,px=x+(Math.random()>0.5?-pw+10:w-10);
+        platforms.push({x:px,y:py,w:pw,h:8});
+      }
+    }
+    x+=w+4+Math.floor(Math.random()*20);
+  }
+}
+const GROUND_Y=H-60;
+let stars=[];
+function generateStars(){for(let i=0;i<200;i++)stars.push({x:Math.random()*WORLD_W,y:Math.random()*(H-100),r:0.5+Math.random()*1.5,t:Math.random()*Math.PI*2});}
+
+// getSurface: returns the Y level the player should stand on at world-X
+// includes ground, fire-escape platforms, AND building rooftops
+function getSurface(wx,wy){
+  let surf=GROUND_Y;
+  // fire escape ledges
+  platforms.forEach(p=>{
+    if(wx>=p.x&&wx<=p.x+p.w&&wy<=p.y+p.h+12&&wy>=p.y-30)
+      surf=Math.min(surf,p.y);
+  });
+  // building rooftops - player can land on top of any building
+  buildings.forEach(bld=>{
+    if(wx>=bld.x&&wx<=bld.x+bld.w){
+      // only collide if player is coming from above
+      if(wy<=bld.y+12&&wy>=bld.y-60)
+        surf=Math.min(surf,bld.y);
+    }
+  });
+  return surf;
+}
+
+// ENEMIES
+const enemies=[],floatingTexts=[];
+function spawnEnemy(x,y){
+  enemies.push({x,y:y||GROUND_Y,vx:0,vy:0,hp:60,maxHp:60,dead:false,deadTimer:0,
+    state:'patrol',dir:Math.random()>0.5?1:-1,attackTimer:0,patrolTimer:60+Math.random()*120,
+    staggerTimer:0,alertTimer:0,walkFrame:0,walkTimer:0,crimeIndex:-1});
+}
+function hitEnemy(e,dmg,dir){
+  if(e.dead)return;
+  e.hp-=dmg;e.staggerTimer=20;e.vx=dir*6;e.vy=-4;
+  spawnP(e.x,e.y-30,'#ff4444',6);
+  floatingTexts.push({x:e.x,y:e.y-50,text:String(dmg),color:'#ff4444',life:40});
+  combo++;comboTimer=180;updateComboUI();
+  gainXP(10+combo*2);
+  if(e.hp<=0){
+    e.dead=true;gainXP(100);
+    spawnP(e.x,e.y-20,'#f0c040',14);
+    floatingTexts.push({x:e.x,y:e.y-60,text:'K.O! +100XP',color:'#f0c040',life:70});
+    if(e.crimeIndex>=0)resolveCrime(e.crimeIndex);
+  }
+}
+function updateEnemies(){
+  const px=player.x,py=player.y;
+  enemies.forEach(e=>{
+    if(e.dead){e.deadTimer++;return;}
+    if(e.staggerTimer>0){e.staggerTimer--;e.x+=e.vx*0.5;e.vx*=0.8;}
+    e.vy+=0.5;e.y+=e.vy;e.x+=e.vx;e.vx*=0.85;
+    const esurf=getSurface(e.x,e.y);if(e.y>=esurf){e.y=esurf;e.vy=0;}
+    const dist=Math.hypot(px-e.x,py-e.y);
+    if(dist<250){e.state='chase';e.alertTimer=120;}else if(e.alertTimer>0)e.alertTimer--;else e.state='patrol';
+    if(e.state==='chase'){
+      const dx=px-e.x;e.dir=dx>0?1:-1;e.x+=e.dir*1.4;
+      e.walkTimer++;if(e.walkTimer>10){e.walkFrame^=1;e.walkTimer=0;}
+      if(dist<45&&e.attackTimer<=0){
+        e.attackTimer=60;player.hp-=10;player.vx=(px>e.x?1:-1)*5;player.vy=-3;
+        spawnP(px,py-30,'#ff6666',5);
+        document.getElementById('hf').style.width=Math.max(0,player.hp/player.maxHp*100)+'%';
+        if(player.hp<=0)triggerDeath();
+      }
+    }else{
+      e.patrolTimer--;if(e.patrolTimer<=0){e.dir*=-1;e.patrolTimer=60+Math.random()*100;}
+      e.x+=e.dir*0.6;e.walkTimer++;if(e.walkTimer>14){e.walkFrame^=1;e.walkTimer=0;}
+    }
+    if(e.attackTimer>0)e.attackTimer--;
+  });
+}
+
+// CRIMES
+const CRIME_TYPES=[
+  {name:'MUGGING',color:'#ff4444'},{name:'ROBBERY',color:'#ff8800'},
+  {name:'ASSAULT',color:'#ff2222'},{name:'CAR THEFT',color:'#ff6600'},{name:'HOSTAGE',color:'#cc0000'},
+];
+const crimes=[];let crimeTimer=300;
+function spawnCrime(){
+  const type=CRIME_TYPES[Math.floor(Math.random()*CRIME_TYPES.length)];
+  const bld=buildings[Math.floor(Math.random()*buildings.length)];
+  const cx=bld.x+bld.w/2,idx=crimes.length,num=1+Math.floor(Math.random()*3),eidxs=[];
+  for(let i=0;i<num;i++){const ei=enemies.length;spawnEnemy(cx+(i-num/2)*40);enemies[ei].crimeIndex=idx;eidxs.push(ei);}
+  crimes.push({type,x:cx,y:GROUND_Y,active:true,enemyIndices:eidxs,pulseTimer:0});
+  showAlert(type.name+' IN PROGRESS!');
+}
+function resolveCrime(idx){
+  if(!crimes[idx])return;
+  if(crimes[idx].enemyIndices.every(i=>enemies[i]?.dead)){
+    crimes[idx].active=false;gainXP(500);showAlert('CRIME STOPPED! +500 XP','#00ff88');
+  }
+}
+let alertTO=null;
+function showAlert(msg,color){
+  color=color||'#cc0000';
+  const el=document.getElementById('ca');
+  el.textContent=msg;el.style.background=color==='#00ff88'?'rgba(0,150,80,0.85)':'rgba(200,0,0,0.85)';
+  el.style.borderColor=color;el.style.display='block';
+  clearTimeout(alertTO);alertTO=setTimeout(()=>el.style.display='none',2500);
+}
+
+// PLAYER
+const player={x:400,y:GROUND_Y,vx:0,vy:0,dir:1,onGround:false,gliding:false,
+  hp:100,maxHp:100,state:'idle',animFrame:0,animTimer:0,punchTimer:0,capePhase:0,crouching:false,dead:false};
+let combo=0,comboTimer=0;
+function updateComboUI(){
+  const el=document.getElementById('cc'),lb=document.getElementById('cl');
+  if(combo>1){el.textContent='x'+combo;lb.textContent=combo>=15?'LEGENDARY!':combo>=10?'AWESOME!':combo>=5?'COMBO!':'HIT!';}
+  else{el.textContent='';lb.textContent='';}
+}
+let isDead=false,deathFlash=0;
+function triggerDeath(){
+  if(isDead)return;isDead=true;player.dead=true;deathFlash=30;gameRunning=false;saveSave();
+  setTimeout(()=>{
+    document.getElementById('dxe').textContent=runXP.toLocaleString();
+    document.getElementById('dxt').textContent=totalXP.toLocaleString();
+    document.getElementById('ds').classList.add('show');
+  },900);
+}
+function respawn(){
+  document.getElementById('ds').classList.remove('show');
+  document.getElementById('so').classList.remove('open');
+  storeOpen=false;fromDeath=false;isDead=false;player.dead=false;
+  player.hp=100;player.x=400;player.y=GROUND_Y;player.vx=0;player.vy=0;grapple=null;runXP=0;
+  document.getElementById('hf').style.width='100%';
+  for(let i=enemies.length-1;i>=0;i--)if(enemies[i].dead&&enemies[i].deadTimer>60)enemies.splice(i,1);
+  gameRunning=true;gameLoop();
+}
+
+function updatePlayer(){
+  if(player.dead)return;
+  const p=player;
+  if(comboTimer>0)comboTimer--;else{combo=0;updateComboUI();}
+  if(justPressed['Tab']){storeOpen?closeStore():openStore();}
+  if(storeOpen)return;
+
+  // grapple takes over movement when active
+  if(grapple){
+    updateGrapple();
+    // still allow cape animation
+    p.capePhase+=0.08;
+    p.state='grapple';
+    camera.x=Math.max(0,Math.min(WORLD_W-W,p.x-W/2));
+    document.getElementById('mt').textContent='GRAPPLING';
+    return;
+  }
+
+  // normal movement
+  if(keys['KeyA']||keys['ArrowLeft']){p.vx-=1.5;p.dir=-1;}
+  if(keys['KeyD']||keys['ArrowRight']){p.vx+=1.5;p.dir=1;}
+  const spd=p.crouching?2:5;
+  p.vx*=0.8;if(Math.abs(p.vx)>spd)p.vx=Math.sign(p.vx)*spd;
+  p.crouching=(keys['KeyS']||keys['ArrowDown'])&&p.onGround;
+  if((justPressed['Space']||justPressed['KeyW']||justPressed['ArrowUp'])&&p.onGround){p.vy=-15;p.onGround=false;spawnP(p.x,p.y,'#88ccff',4,20);}
+  if(!p.onGround&&keys['Space']&&p.vy>0){p.gliding=true;p.vy=Math.min(p.vy,1.5);p.vx+=p.dir*0.4;}else p.gliding=false;
+  if(justPressed['KeyG'])fireGrapple(p.x,p.y-10);
+  if(justPressed['KeyF']&&p.punchTimer<=0){
+    p.punchTimer=25;
+    enemies.forEach(e=>{if(!e.dead&&Math.abs(e.x-p.x)<60&&Math.abs(e.y-p.y)<50)hitEnemy(e,25+Math.floor(Math.random()*15),p.dir);});
+    spawnP(p.x+p.dir*40,p.y-30,'#f0a040',8);
+  }
+  if(justPressed['KeyB'])throwBatarang(p.x,p.y-30,p.dir);
+  p.vy+=0.6;if(p.vy>18)p.vy=18;
+  p.x+=p.vx;p.y+=p.vy;
+  if(p.x<20){p.x=20;p.vx=0;}if(p.x>WORLD_W-20){p.x=WORLD_W-20;p.vx=0;}
+  const surf=getSurface(p.x,p.y);
+  if(p.y>=surf){p.y=surf;p.vy=0;p.onGround=true;p.gliding=false;}else p.onGround=false;
+  if(p.punchTimer>0){p.punchTimer--;p.state='punch';}
+  else if(!p.onGround&&p.gliding)p.state='glide';
+  else if(!p.onGround)p.state=p.vy<0?'jump':'fall';
+  else if(p.crouching)p.state='crouch';
+  else if(Math.abs(p.vx)>0.5)p.state='run';
+  else p.state='idle';
+  p.animTimer++;
+  if(p.state==='run'&&p.animTimer>8){p.animFrame=(p.animFrame+1)%4;p.animTimer=0;}
+  else if(p.state!=='run'&&p.animTimer>12){p.animFrame=(p.animFrame+1)%2;p.animTimer=0;}
+  p.capePhase+=0.08;
+  camera.x=Math.max(0,Math.min(WORLD_W-W,p.x-W/2));
+  const tag=document.getElementById('mt');
+  if(p.state==='glide')tag.textContent='GLIDING';
+  else if(p.state==='punch')tag.textContent='COMBAT';
+  else if(crimes.some(c=>c.active))tag.textContent='CRIME SCENE';
+  else tag.textContent='PATROL';
+}
+
+// ── FIGURE DRAWING ──────────────────────────────────────────────────────────
+function ltn(hex,a){
+  const r=Math.min(255,parseInt(hex.slice(1,3)||'10',16)+a),
+        g=Math.min(255,parseInt(hex.slice(3,5)||'10',16)+a),
+        b=Math.min(255,parseInt(hex.slice(5,7)||'10',16)+a);
+  return 'rgb('+r+','+g+','+b+')';
+}
+
+function _drawFig(c2d,suit,isPlayer,phase,gliding,crouching,punching,animFrame){
+  const bodyH=crouching?28:40, bodyY=-bodyH;
+  // cape
+  c2d.save();
+  if(gliding){
+    const sp=80+Math.sin(phase*2)*5;
+    c2d.fillStyle=suit.cape;c2d.globalAlpha=0.95;
+    c2d.beginPath();c2d.moveTo(-12,bodyY+4);c2d.quadraticCurveTo(-sp/2,bodyY-15,-sp,bodyY+20);c2d.quadraticCurveTo(-sp/2,bodyY+35,-12,bodyY+bodyH);c2d.fill();
+    c2d.beginPath();c2d.moveTo(12,bodyY+4);c2d.quadraticCurveTo(sp/2,bodyY-15,sp,bodyY+20);c2d.quadraticCurveTo(sp/2,bodyY+35,12,bodyY+bodyH);c2d.fill();
+  }else{
+    const sw=Math.sin(phase)*4;
+    c2d.fillStyle=suit.cape;c2d.globalAlpha=0.93;
+    c2d.beginPath();c2d.moveTo(-10,bodyY+4);c2d.quadraticCurveTo(-14+sw,bodyY+bodyH/2,-8+sw*1.5,bodyY+bodyH+14);c2d.quadraticCurveTo(sw,bodyY+bodyH+20,8+sw*1.5,bodyY+bodyH+14);c2d.quadraticCurveTo(14+sw,bodyY+bodyH/2,10,bodyY+4);c2d.fill();
+  }
+  c2d.globalAlpha=1;c2d.restore();
+  // legs
+  c2d.fillStyle=suit.glove||suit.body;
+  if(isPlayer&&player.state==='run'){
+    const ls=Math.sin(animFrame*Math.PI/2)*8;
+    c2d.fillRect(-8,bodyY+bodyH-4,7,16+ls);c2d.fillRect(1,bodyY+bodyH-4,7,16-ls);
+  }else if(crouching){
+    c2d.fillRect(-10,bodyY+bodyH-4,9,8);c2d.fillRect(1,bodyY+bodyH-4,9,8);
+  }else{
+    c2d.fillRect(-8,bodyY+bodyH-4,7,14);c2d.fillRect(1,bodyY+bodyH-4,7,14);
+  }
+  // body
+  if(suit.metallic){
+    const g=c2d.createLinearGradient(-12,bodyY,12,bodyY+bodyH);
+    g.addColorStop(0,ltn(suit.body,30));g.addColorStop(0.5,suit.body);g.addColorStop(1,ltn(suit.body,-20));
+    c2d.fillStyle=g;
+  }else c2d.fillStyle=suit.body;
+  if(suit.stripes){
+    c2d.fillStyle=suit.body;c2d.fillRect(-12,bodyY,24,bodyH);
+    c2d.fillStyle='#111';for(let i=0;i<5;i++)c2d.fillRect(-12,bodyY+i*(bodyH/5),24,bodyH/10);
+  }else{c2d.beginPath();c2d.roundRect(-12,bodyY,24,bodyH,[4,4,2,2]);c2d.fill();}
+  if(suit.glow){c2d.save();c2d.globalAlpha=0.2;c2d.shadowColor=suit.glow;c2d.shadowBlur=18;c2d.fillStyle=suit.glow;c2d.beginPath();c2d.roundRect(-12,bodyY,24,bodyH,[4,4,2,2]);c2d.fill();c2d.restore();}
+  _drawSym(c2d,suit,bodyY,bodyH);
+  // arms
+  if(punching){
+    c2d.fillStyle=suit.glove||suit.body;c2d.fillRect(10,bodyY+10,22,9);
+    c2d.fillStyle=ltn(suit.body,40);c2d.beginPath();c2d.arc(33,bodyY+14,7,0,Math.PI*2);c2d.fill();
+    c2d.fillStyle=suit.symbol||'#f0c040';c2d.font='bold 11px sans-serif';c2d.fillText('POW',34,bodyY+10);
+  }else{
+    c2d.fillStyle=suit.glove||suit.body;c2d.fillRect(-17,bodyY+8,8,18);c2d.fillRect(9,bodyY+8,8,18);
+  }
+  // cowl
+  if(suit.metallic){const g2=c2d.createLinearGradient(-11,bodyY-19,11,bodyY-2);g2.addColorStop(0,ltn(suit.cowl,20));g2.addColorStop(1,suit.cowl);c2d.fillStyle=g2;}
+  else c2d.fillStyle=suit.cowl;
+  c2d.beginPath();c2d.ellipse(0,bodyY-6,11,13,0,0,Math.PI*2);c2d.fill();
+  // ears
+  const eh=suit.earH||24;
+  c2d.fillStyle=suit.cowl;
+  c2d.beginPath();c2d.moveTo(-6,bodyY-14);c2d.lineTo(-3,bodyY-14-eh*0.6);c2d.lineTo(0,bodyY-14);c2d.fill();
+  c2d.beginPath();c2d.moveTo(0,bodyY-14);c2d.lineTo(3,bodyY-14-eh*0.6);c2d.lineTo(6,bodyY-14);c2d.fill();
+  // face
+  c2d.fillStyle=suit.exposed?'#c8a060':'#1e1e30';
+  c2d.beginPath();c2d.ellipse(0,bodyY-3,8,7,0,0,Math.PI*2);c2d.fill();
+  // eyes
+  c2d.fillStyle=suit.eyes||'#fff';
+  if(suit.glow){c2d.shadowColor=suit.glow;c2d.shadowBlur=6;}
+  c2d.beginPath();c2d.ellipse(-3,bodyY-6,2.5,1.5,-0.3,0,Math.PI*2);c2d.fill();
+  c2d.beginPath();c2d.ellipse(3,bodyY-6,2.5,1.5,0.3,0,Math.PI*2);c2d.fill();
+  c2d.shadowBlur=0;
+}
+
+function _drawSym(c2d,suit,bodyY,bodyH){
+  const sc=suit.symbol||'#f0c040',sy=bodyY+bodyH*0.42;
+  c2d.fillStyle=sc;
+  if(suit.glow){c2d.shadowColor=sc;c2d.shadowBlur=8;}
+  switch(suit.sym){
+    case 'animated':
+      c2d.beginPath();c2d.ellipse(0,sy,7,3.5,0,0,Math.PI*2);c2d.fill();
+      c2d.beginPath();c2d.moveTo(-7,sy);c2d.quadraticCurveTo(-12,sy-8,-9,sy-5);c2d.lineTo(-7,sy);c2d.fill();
+      c2d.beginPath();c2d.moveTo(7,sy);c2d.quadraticCurveTo(12,sy-8,9,sy-5);c2d.lineTo(7,sy);c2d.fill();
+      break;
+    case '66':
+      c2d.beginPath();c2d.ellipse(0,sy,8,4,0,0,Math.PI*2);c2d.fill();
+      c2d.beginPath();c2d.moveTo(-8,sy);c2d.lineTo(-14,sy-6);c2d.lineTo(-10,sy);c2d.fill();
+      c2d.beginPath();c2d.moveTo(8,sy);c2d.lineTo(14,sy-6);c2d.lineTo(10,sy);c2d.fill();
+      break;
+    case 'forever':
+      c2d.beginPath();c2d.ellipse(0,sy,8,4,0,0,Math.PI*2);c2d.fill();
+      for(let i=-1;i<=1;i+=2){c2d.beginPath();c2d.moveTo(i*8,sy);c2d.lineTo(i*14,sy-6);c2d.lineTo(i*10,sy-2);c2d.fill();}
+      break;
+    case 'beyond':
+      c2d.beginPath();c2d.moveTo(0,sy-5);c2d.lineTo(8,sy+2);c2d.lineTo(5,sy+5);c2d.lineTo(0,sy+2);c2d.lineTo(-5,sy+5);c2d.lineTo(-8,sy+2);c2d.closePath();c2d.fill();
+      break;
+    case 'neon':case 'injustice':case 'arkham':
+      c2d.strokeStyle=sc;c2d.lineWidth=2;
+      c2d.beginPath();c2d.ellipse(0,sy,7,3.5,0,0,Math.PI*2);c2d.stroke();
+      c2d.beginPath();c2d.moveTo(-7,sy);c2d.lineTo(-13,sy-5);c2d.moveTo(7,sy);c2d.lineTo(13,sy-5);c2d.stroke();
+      break;
+    case 'nolan':
+      c2d.beginPath();c2d.ellipse(0,sy,7,3,0,0,Math.PI*2);c2d.fill();
+      c2d.beginPath();c2d.moveTo(-7,sy);c2d.lineTo(-12,sy-4);c2d.moveTo(7,sy);c2d.lineTo(12,sy-4);c2d.fill();
+      break;
+    case 'lantern':
+      c2d.beginPath();c2d.arc(0,sy,6,0,Math.PI*2);c2d.fill();
+      c2d.strokeStyle='#fff';c2d.lineWidth=1.5;
+      c2d.beginPath();c2d.moveTo(-4,sy-4);c2d.lineTo(4,sy+4);c2d.moveTo(4,sy-4);c2d.lineTo(-4,sy+4);c2d.stroke();
+      break;
+    case 'godfall':
+      c2d.beginPath();c2d.arc(0,sy,7,0,Math.PI*2);c2d.fill();
+      c2d.fillStyle='#000';c2d.beginPath();c2d.arc(0,sy,4,0,Math.PI*2);c2d.fill();
+      break;
+    case 'zebra':
+      for(let i=0;i<3;i++){c2d.fillStyle=i%2===0?'#111':'#eee';c2d.fillRect(-8+i*5,sy-4,5,8);}
+      break;
+    case 'flashpoint':
+      c2d.beginPath();c2d.moveTo(0,sy-5);c2d.lineTo(6,sy+4);c2d.lineTo(-6,sy+4);c2d.closePath();c2d.fill();
+      break;
+    default:
+      c2d.beginPath();c2d.ellipse(0,sy,7,3.5,0,0,Math.PI*2);c2d.fill();
+      c2d.beginPath();c2d.moveTo(-7,sy);c2d.quadraticCurveTo(-11,sy-4,-8,sy-2);c2d.lineTo(-7,sy);c2d.fill();
+      c2d.beginPath();c2d.moveTo(7,sy);c2d.quadraticCurveTo(11,sy-4,8,sy-2);c2d.lineTo(7,sy);c2d.fill();
+  }
+  c2d.shadowBlur=0;
+}
+
+function drawPlayer(){
+  if(player.dead)return;
+  const p=player;
+  const sx=p.x-camera.x,sy=p.y-camera.y;
+  ctx.save();ctx.translate(sx,sy);
+  if(p.dir===-1)ctx.scale(-1,1);
+  _drawFig(ctx,getSuit(),true,p.capePhase,p.gliding||p.state==='glide',p.crouching,p.punchTimer>15,p.animFrame);
+  ctx.restore();
+}
+
+function drawEnemies(){
+  enemies.forEach(e=>{
+    if(e.deadTimer>40)return;
+    const sx=e.x-camera.x,sy=e.y-camera.y;
+    ctx.globalAlpha=e.dead?Math.max(0,1-e.deadTimer/40):1;
+    ctx.save();ctx.translate(sx,sy);
+    if(e.dir===-1)ctx.scale(-1,1);
+    const ls=e.state==='chase'?Math.sin(e.walkFrame*Math.PI)*6:0;
+    ctx.fillStyle='#2a1a1a';ctx.fillRect(-7,-14,6,14+ls);ctx.fillRect(1,-14,6,14-ls);
+    ctx.fillStyle=e.staggerTimer>0?'#cc3333':'#3a2a2a';ctx.fillRect(-10,-36,20,22);
+    ctx.fillStyle='#c8a060';ctx.beginPath();ctx.arc(0,-42,9,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#1a1a1a';ctx.fillRect(-11,-52,22,6);ctx.fillRect(-7,-62,14,12);
+    ctx.fillStyle='#3a2a2a';ctx.fillRect(10,-34,18,7);ctx.fillStyle='#555';ctx.fillRect(24,-36,10,5);
+    if(e.alertTimer>0&&e.state==='chase'){ctx.fillStyle='#ff4444';ctx.font='bold 14px sans-serif';ctx.fillText('!',-3,-62);}
+    if(!e.dead&&e.hp<e.maxHp){ctx.fillStyle='#333';ctx.fillRect(-15,-72,30,5);ctx.fillStyle='#ff4444';ctx.fillRect(-15,-72,30*(e.hp/e.maxHp),5);}
+    ctx.restore();ctx.globalAlpha=1;
+  });
+}
+
+// WORLD DRAW
+let fogTimer=0;
+function drawSky(){
+  const sg=ctx.createLinearGradient(0,0,0,H);
+  sg.addColorStop(0,'#0a0a18');sg.addColorStop(0.5,'#0d0d25');sg.addColorStop(1,'#151530');
+  ctx.fillStyle=sg;ctx.fillRect(0,0,W,H);
+  stars.forEach(s=>{s.t+=0.02;ctx.globalAlpha=0.4+Math.sin(s.t)*0.3;ctx.fillStyle='#fff';const sx=((s.x-camera.x*0.2)%W+W)%W;ctx.beginPath();ctx.arc(sx,s.y,s.r,0,Math.PI*2);ctx.fill();});
+  ctx.globalAlpha=1;
+  const mx=200-camera.x*0.05;
+  ctx.save();ctx.shadowColor='rgba(200,220,255,0.3)';ctx.shadowBlur=25;
+  ctx.fillStyle='#ddeeff';ctx.beginPath();ctx.arc(mx,60,28,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#cce0ff';ctx.beginPath();ctx.arc(mx+8,54,22,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+function drawFog(){
+  fogTimer+=0.005;
+  for(let i=0;i<3;i++){
+    const fx=((i*400+fogTimer*30)%(W+300))-150,fy=80+i*50;
+    const fg=ctx.createRadialGradient(fx,fy,0,fx,fy,150);
+    fg.addColorStop(0,'rgba(20,30,60,'+(0.08+i*0.02)+')');fg.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=fg;ctx.fillRect(0,0,W,H);
+  }
+}
+function drawBuildings(){
+  buildings.forEach(bld=>{
+    const sx=bld.x-camera.x;if(sx>W+10||sx+bld.w<-10)return;
+    ctx.fillStyle=bld.color;ctx.fillRect(sx,bld.y,bld.w,bld.h+62);
+    ctx.fillStyle=bld.accent;ctx.globalAlpha=0.15;ctx.fillRect(sx,bld.y,4,bld.h);ctx.fillRect(sx+bld.w-4,bld.y,4,bld.h);ctx.globalAlpha=1;
+    // rooftop edge
+    ctx.fillStyle=ltn(bld.color,15);ctx.fillRect(sx,bld.y-4,bld.w,6);
+    ctx.fillStyle='#0d0d20';ctx.fillRect(sx+6,bld.y-10,bld.w-12,8);
+    ctx.fillStyle=bld.accent;ctx.globalAlpha=0.6;ctx.fillRect(sx+bld.w/2-2,bld.y-20,4,12);ctx.globalAlpha=1;
+    bld.windows.forEach(win=>{
+      const wx=win.x-camera.x,wy=win.y;
+      if(win.lit){ctx.fillStyle=win.color;ctx.globalAlpha=0.7;ctx.fillRect(wx,wy,14,18);ctx.globalAlpha=0.08;ctx.fillStyle='#fff';ctx.fillRect(wx-2,wy-2,18,22);ctx.globalAlpha=1;}
+      else{ctx.fillStyle='rgba(0,0,0,0.5)';ctx.fillRect(wx,wy,14,18);}
+    });
+  });
+}
+function drawGround(){
+  const g=ctx.createLinearGradient(0,GROUND_Y,0,H);g.addColorStop(0,'#1a1a2a');g.addColorStop(1,'#0d0d18');
+  ctx.fillStyle=g;ctx.fillRect(0,GROUND_Y,W,H-GROUND_Y);
+  ctx.strokeStyle='rgba(255,220,0,0.25)';ctx.lineWidth=3;ctx.setLineDash([40,30]);
+  ctx.beginPath();ctx.moveTo(0,GROUND_Y+20);ctx.lineTo(W,GROUND_Y+20);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#252535';ctx.fillRect(0,GROUND_Y,W,6);
+  for(let i=0;i<6;i++){
+    const px=((i*300-camera.x*0.5)%W+W)%W;
+    const rg=ctx.createRadialGradient(px,GROUND_Y+15,0,px,GROUND_Y+15,60);
+    rg.addColorStop(0,'rgba(100,120,200,0.15)');rg.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=rg;ctx.beginPath();ctx.ellipse(px,GROUND_Y+15,60,12,0,0,Math.PI*2);ctx.fill();
+  }
+}
+function drawPlatforms(){
+  platforms.forEach(pl=>{
+    const sx=pl.x-camera.x;if(sx>W||sx+pl.w<0)return;
+    ctx.fillStyle='#2a2a44';ctx.fillRect(sx,pl.y,pl.w,pl.h);
+    ctx.fillStyle='#3a3a60';ctx.fillRect(sx,pl.y,pl.w,2);
+  });
+}
+function drawGrappleRope(){
+  if(!grapple)return;
+  const ax=grapple.tx-camera.x, ay=grapple.ty-camera.y;
+  const sx2=grapple.phase==='pulling'?player.x-camera.x:grapple.px-camera.x;
+  const sy2=grapple.phase==='pulling'?player.y-20-camera.y:grapple.py-camera.y;
+  ctx.save();
+  ctx.strokeStyle='#88ccff';ctx.lineWidth=2;ctx.shadowColor='#4488ff';ctx.shadowBlur=6;
+  ctx.beginPath();ctx.moveTo(sx2,sy2);ctx.lineTo(ax,ay);ctx.stroke();
+  ctx.shadowBlur=0;
+  ctx.fillStyle='#aaddff';ctx.beginPath();ctx.arc(ax,ay,4,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+function drawCrimes(){
+  crimes.forEach(c=>{
+    if(!c.active)return;c.pulseTimer++;
+    const sx=c.x-camera.x;if(sx<-100||sx>W+100)return;
+    const sy2=c.y-90-camera.y,pulse=Math.abs(Math.sin(c.pulseTimer*0.06))*0.5+0.5;
+    ctx.save();ctx.globalAlpha=pulse;ctx.fillStyle=c.type.color;ctx.shadowColor=c.type.color;ctx.shadowBlur=15;
+    ctx.beginPath();ctx.arc(sx,sy2,14,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('!',sx,sy2+5);
+    ctx.font='9px sans-serif';ctx.fillText(c.type.name,sx,sy2+22);ctx.shadowBlur=0;ctx.textAlign='left';ctx.restore();
+  });
+}
+function drawFloats(){
+  floatingTexts.forEach(ft=>{ft.y-=1;ft.life--;ctx.globalAlpha=ft.life/40;ctx.fillStyle=ft.color;ctx.font='bold 16px sans-serif';ctx.textAlign='center';ctx.fillText(ft.text,ft.x-camera.x,ft.y-camera.y);});
+  ctx.globalAlpha=1;ctx.textAlign='left';
+  for(let i=floatingTexts.length-1;i>=0;i--)if(floatingTexts[i].life<=0)floatingTexts.splice(i,1);
+}
+function drawDeathFlash(){if(deathFlash>0){ctx.fillStyle='rgba(150,0,0,'+(deathFlash/30*0.55)+')';ctx.fillRect(0,0,W,H);deathFlash--;}}
+
+// MAIN LOOP
+let gameRunning=false,frame=0;
+function gameLoop(){
+  if(!gameRunning)return;
+  frame++;
+  if(!storeOpen){
+    crimeTimer--;
+    if(crimeTimer<=0&&crimes.filter(c=>c.active).length<3){spawnCrime();crimeTimer=400+Math.random()*400;}
+    updatePlayer();updateEnemies();updateBatarangs();updateParticles();
+  }
+  ctx.clearRect(0,0,W,H);
+  drawSky();drawFog();drawBuildings();drawGround();drawPlatforms();
+  drawCrimes();drawGrappleRope();drawBatarangs();drawEnemies();drawPlayer();drawParticles();drawFloats();
+  drawDeathFlash();
+  const vg=ctx.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,H*0.85);
+  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,0.55)');
+  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  for(const k in justPressed)delete justPressed[k];
+  requestAnimationFrame(gameLoop);
+}
+
+function startGame(){
+  loadSave();
+  document.getElementById('ts').style.display='none';
+  generateBuildings();generateStars();
+  for(let i=0;i<6;i++)spawnEnemy(300+i*200+Math.random()*200);
+  crimeTimer=180;updateXPUI();
+  gameRunning=true;gameLoop();
+}
+</script>
+</body>
+</html>
